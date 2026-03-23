@@ -54,6 +54,9 @@ end
 % Additional parameters (currently only RSUs with DENM)
 [simParams,appParams,phyParams,varargin] = initiateSpecificCasesParameters(simParams,appParams,phyParams,fileCfg,varargin{1});
 
+% Initialize attack parameters (adversarial resource starvation)
+[simParams,varargin] = initiateAttackParameters(simParams,fileCfg,varargin{1});
+
 if ~isempty(varargin{1})
     sError = sprintf('Error in the command line: ');
     for i=1:length(varargin{1})/2

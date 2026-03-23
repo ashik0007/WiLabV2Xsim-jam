@@ -378,6 +378,42 @@ end
 % Print to XLS file
 outputToFiles(stationManagement,simParams,appParams,phyParams,sinrManagement,outParams,outputValues);
 
+%% AoI Metrics Computation
+% Trim the AoI matrix to actual stored data
+if isfield(simValues, 'aoi_matrix') && simValues.aoi_storeIndex > 0
+    simValues.aoi_matrix = simValues.aoi_matrix(:, 1:simValues.aoi_storeIndex);
+    % Keep only rows for active CV2X vehicles
+    if isfield(stationManagement, 'activeIDsCV2X') && ~isempty(stationManagement.activeIDsCV2X)
+        activeIDs = stationManagement.activeIDsCV2X;
+        simValues.aoi_matrix_active = simValues.aoi_matrix(activeIDs, :);
+    else
+        simValues.aoi_matrix_active = simValues.aoi_matrix;
+    end
+
+    % Compute AoI metrics
+    aoiResults = computeAoIMetrics(simParams, simValues, phyParams);
+    outputValues.aoiResults = aoiResults;
+
+    % Print AoI summary
+    fprintf('\n===== AoI Metrics =====\n');
+    fprintf('Average AoI: %.2f ms (subframes)\n', aoiResults.avgAoI);
+    fprintf('95th percentile AoI: %.2f ms\n', aoiResults.aoi_95pct);
+    fprintf('99th percentile AoI: %.2f ms\n', aoiResults.aoi_99pct);
+    fprintf('AoI Violation Prob (FCW, theta=100ms): %.4f\n', aoiResults.pViolation_FCW);
+    fprintf('AoI Violation Prob (LCW, theta=200ms): %.4f\n', aoiResults.pViolation_LCW);
+    fprintf('SLR FCW (W=2s): %.4f (%.2f%%)\n', aoiResults.slr_FCW, aoiResults.slr_FCW*100);
+    fprintf('Mean TiV: %.2f ms, Max TiV: %.2f ms\n', aoiResults.tiv_mean, aoiResults.tiv_max);
+    if isfield(simParams, 'attackEnabled') && simParams.attackEnabled
+        fprintf('Attack fraction x = %.2f\n', simParams.attackFraction);
+    end
+    fprintf('=======================\n');
+
+    % Save AoI results to mat file
+    aoiOutputFile = fullfile(outParams.outputFolder, sprintf('aoi_results_%d.mat', outParams.simID));
+    save(aoiOutputFile, 'aoiResults', 'simParams');
+    fprintf('AoI results saved to: %s\n', aoiOutputFile);
+end
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Print To Video
 fprintf('\nAverage number of vehicles in the scenario = %.0f\n',outputValues.AvgNvehiclesTOT);

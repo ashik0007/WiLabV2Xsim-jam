@@ -10,6 +10,30 @@ outputValues.cv2xTransmissionsFirst = outputValues.cv2xTransmissionsFirst + sum(
 % From v 5.4.14
 [fateRxListRawMax,stationManagement,sinrManagement] = elaborateFateRxCV2X(timeManagement,activeIDsTXLTE,indexInActiveIDsOnlyLTE,neighborsID_LTE,sinrManagement,stationManagement,positionManagement,appParams,phyParams);
 
+% AoI reset: for each TX vehicle with at least one correct reception
+% within the first awareness range, reset AoI to sawtooth base
+if isfield(simValues, 'aoi_current') && ~isempty(fateRxListRawMax)
+    % Use the first (smallest) awareness range for AoI tracking
+    aoiRaw = phyParams.Raw(1);
+    correctWithinRange = fateRxListRawMax(fateRxListRawMax(:,4) < aoiRaw & fateRxListRawMax(:,5) == 1, :);
+    if ~isempty(correctWithinRange)
+        % Get unique TX IDs that had successful reception
+        successTxIDs = unique(correctWithinRange(:, 1));
+        for k = 1:length(successTxIDs)
+            txID = successTxIDs(k);
+            % Reset AoI: new AoI = current_time - packet_generation_time
+            % In subframes, the generation time is stored in timeGeneratedPacketInTxLTE
+            genTime_s = timeManagement.timeGeneratedPacketInTxLTE(txID);
+            genTime_subframes = round(genTime_s / phyParams.TTI);
+            % AoI resets to the time elapsed since packet was generated
+            simValues.aoi_current(txID) = simValues.aoi_subframeCount - genTime_subframes;
+            if simValues.aoi_current(txID) < 0
+                simValues.aoi_current(txID) = 0;
+            end
+        end
+    end
+end
+
 % Error detection (within each value of Raw)
 for iPhyRaw=1:length(phyParams.Raw)
     

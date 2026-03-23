@@ -541,6 +541,25 @@ stationManagement.BRid(stationManagement.vehicleState~=constants.V_STATE_LTE_TXR
 %     [sinrManagement,positionManagement,outputValues] = mco_interfVehiclesCalculate(timeManagement,stationManagement,sinrManagement,positionManagement,phyParams,appParams,outputValues,simParams);
 % end
 
+%% AoI (Age of Information) tracking initialization
+% Per-vehicle AoI tracking for adversarial attack analysis
+% aoi_lastGenTime(i): generation time (in subframes) of last successfully received packet from i
+simValues.aoi_lastGenTime = zeros(simValues.maxID, 1);
+% aoi_current(i): current AoI for vehicle i (in subframes)
+simValues.aoi_current = zeros(simValues.maxID, 1);
+% AoI subframe counter (tracks current TTI for AoI computation)
+simValues.aoi_subframeCount = 0;
+% Determine total subframes for AoI matrix pre-allocation
+nTotalSubframes = floor(simParams.simulationTime / phyParams.TTI);
+% Pre-allocate AoI matrix: store AoI for all active vehicles at each subframe
+% To limit memory, cap at 50000 subframes; use running stats beyond that
+simValues.aoi_maxStoredSubframes = min(nTotalSubframes, 50000);
+simValues.aoi_matrix = zeros(simValues.maxID, simValues.aoi_maxStoredSubframes);
+simValues.aoi_storeIndex = 0;
+% Running sum for mean AoI (used when matrix is full)
+simValues.aoi_runningSum = 0;
+simValues.aoi_runningCount = 0;
+
 %% Initialization of time variables
 % Stores the instant of the next event among all possible events;
 % initially set to the first packet generation

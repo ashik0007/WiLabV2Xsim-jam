@@ -199,7 +199,25 @@ while timeManagement.timeNow < simParams.simulationTime
                 [phyParams,simValues,outputValues,sinrManagement,stationManagement,timeManagement] = ...
                     mainCV2XttiEnds(appParams,simParams,phyParams,outParams,simValues,outputValues,timeManagement,positionManagement,sinrManagement,stationManagement);
             end
-            
+
+            % AoI tracking: increment AoI for all active vehicles and store
+            % This runs after mainCV2XttiEnds (which triggers AoI resets
+            % via updateKPICV2X for successfully received packets)
+            if ~isempty(stationManagement.activeIDsCV2X)
+                activeCV2X = stationManagement.activeIDsCV2X;
+                simValues.aoi_current(activeCV2X) = simValues.aoi_current(activeCV2X) + 1;
+                simValues.aoi_subframeCount = simValues.aoi_subframeCount + 1;
+                % Store in AoI matrix
+                if simValues.aoi_storeIndex < simValues.aoi_maxStoredSubframes
+                    simValues.aoi_storeIndex = simValues.aoi_storeIndex + 1;
+                    simValues.aoi_matrix(activeCV2X, simValues.aoi_storeIndex) = simValues.aoi_current(activeCV2X);
+                else
+                    % Beyond matrix capacity: accumulate running stats
+                    simValues.aoi_runningSum = simValues.aoi_runningSum + sum(simValues.aoi_current(activeCV2X));
+                    simValues.aoi_runningCount = simValues.aoi_runningCount + length(activeCV2X);
+                end
+            end
+
             [sinrManagement,stationManagement,timeManagement,outputValues] = ...
                 mainCV2XttiStarts(appParams,phyParams,timeManagement,sinrManagement,stationManagement,simParams,simValues,outParams,outputValues);
 

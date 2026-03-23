@@ -281,6 +281,11 @@ for indexSensingV = 1:Nscheduled
     % Keep the best M canditates
     bestBR = bestBR(1:MBest);
 
+    % Apply Eve's resource starvation attack (if enabled)
+    % Removes a fraction x of candidate CSRs to model sensing-window poisoning
+    bestBR = eveAttack(bestBR, simParams, timeManagement.timeNow);
+    MBest = length(bestBR);
+
     % Reassign, selecting a random BR among the bestBR
     BRindex = randi(MBest);
     BR = bestBR(BRindex);
